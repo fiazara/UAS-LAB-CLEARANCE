@@ -1,6 +1,18 @@
+
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Environment
 .env
+
+# Database
 backend/instance/*.db
+
+# Node.js
+node_modules/
+
+# OS
+.DS_Store
