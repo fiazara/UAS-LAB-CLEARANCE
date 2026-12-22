@@ -342,3 +342,12 @@ Build berjalan otomatis tanpa menekan Build Now, ditandai log `Started by GitHub
 Implementasi Jenkins CI/CD membantu mengotomatisasi proses integrasi dan deployment aplikasi Lab Clearance. Pipeline menjalankan tahapan checkout, pemeriksaan Docker, build, deploy, health check, dan stress test.
 
 Seluruh tahapan pipeline berhasil pada Build #15 dan Build #18. Integrasi GitHub Webhook juga terbukti berjalan: `git push` memicu build secara otomatis.
+
+## Kesimpulan
+
+Lab Clearance System berhasil dibangun sebagai aplikasi pengajuan Surat Bebas Laboratorium dengan backend Flask, database SQLite, frontend web, dan Nginx yang dijalankan menggunakan Docker Compose.
+
+- API dapat menerima dan menampilkan pengajuan, memvalidasi input, serta memperbarui status menjadi `Approved` atau `Rejected`.
+- Nginx membagi request secara bergiliran ke tiga replika backend, dan data tetap tersimpan di Named Volume meskipun container dibuat ulang.
+- Pada pengujian k6 dengan 1, 2, dan 3 replika, error rate 0,00% dan p(95) di bawah 300 ms. Pada beban maksimal 30 Virtual Users, penambahan replika belum memberikan peningkatan performa yang jelas.
+- Pipeline Jenkins berhasil menjalankan checkout, pemeriksaan Docker, build, deploy, health check, dan stress test, serta terpicu otomatis melalui GitHub Webhook setiap ada `git push`.
