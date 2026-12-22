@@ -1,4 +1,4 @@
-```groovy
+
 pipeline {
     agent any
 
@@ -31,7 +31,6 @@ pipeline {
         stage('Health Check') {
             steps {
                 echo 'Memeriksa kesehatan aplikasi'
-
                 bat '''
                     powershell -NoProfile -Command "$response = Invoke-WebRequest -Uri $env:APP_URL -UseBasicParsing; if ($response.StatusCode -ne 200) { exit 1 }; Write-Host 'Backend sehat'"
                 '''
@@ -41,7 +40,6 @@ pipeline {
         stage('Stress Test') {
             steps {
                 echo 'Menjalankan stress test menggunakan k6'
-
                 bat 'k6 run tests/stress_test.js'
             }
         }
@@ -55,6 +53,9 @@ pipeline {
         failure {
             echo 'CI/CD gagal. Periksa log pipeline.'
         }
+
+        always {
+            echo 'Pipeline selesai dijalankan.'
+        }
     }
 }
-```
