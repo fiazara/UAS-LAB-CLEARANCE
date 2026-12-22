@@ -50,7 +50,10 @@ pipeline {
                 echo 'Memeriksa kesehatan backend'
 
                 bat '''
-                    powershell -NoProfile -Command "$response = Invoke-WebRequest -Uri $env:APP_URL -UseBasicParsing; if ($response.StatusCode -ne 200) { exit 1 }; Write-Host 'Backend sehat'"
+                    curl.exe --fail --silent --show-error "%APP_URL%"
+                    if errorlevel 1 exit /b 1
+
+                    echo Health Check berhasil!
                 '''
             }
         }
