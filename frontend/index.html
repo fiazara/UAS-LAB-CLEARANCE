@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Clearance System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">LC</div>
+                <div>
+                    <h2>Lab Clearance</h2>
+                    <small>Management System</small>
+                </div>
+            </div>
+
+            <p class="menu-label">MENU UTAMA</p>
+            <nav>
+                <a href="#dashboard" class="nav-link active">▦ Dashboard</a>
+                <a href="#form-section" class="nav-link">＋ Pengajuan Surat</a>
+                <a href="#applications-section" class="nav-link">▤ Daftar Pengajuan</a>
+                <a href="#admin-section" class="nav-link">⚙ Admin</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <span class="status-dot"></span>
+                Sistem Lab Clearance
+                <small>Frontend Mahasiswa</small>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">SISTEM INFORMASI LABORATORIUM</p>
+                    <h1>Lab Clearance System</h1>
+                </div>
+                <div class="user-info">
+                    <div class="avatar">M</div>
+                    <div>
+                        <strong>Mahasiswa</strong>
+                        <small>Pengguna Sistem</small>
+                    </div>
+                </div>
+            </header>
+
+            <section id="dashboard" class="welcome">
+                <div>
+                    <p class="eyebrow light">SELAMAT DATANG</p>
+                    <h2>Kelola pengajuan clearance laboratorium.</h2>
+                    <p>Pantau pengajuan surat dan status persetujuannya melalui satu dashboard.</p>
+                    <a class="primary-button" href="#form-section">Buat Pengajuan</a>
+                </div>
+                <div class="welcome-symbol">✓</div>
+            </section>
+
+            <section class="stats">
+                <article class="stat-card">
+                    <span class="stat-icon blue">▤</span>
+                    <p>Total Pengajuan</p>
+                    <h2 id="total-count">0</h2>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon orange">◷</span>
+                    <p>Menunggu</p>
+                    <h2 id="pending-count">0</h2>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon green">✓</span>
+                    <p>Disetujui</p>
+                    <h2 id="approved-count">0</h2>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon red">×</span>
+                    <p>Ditolak</p>
+                    <h2 id="rejected-count">0</h2>
+                </article>
+            </section>
+
+            <section id="form-section" class="panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">FORMULIR</p>
+                        <h2>Pengajuan Surat Clearance</h2>
+                        <p>Lengkapi data berikut untuk mengajukan surat.</p>
+                    </div>
+                </div>
+
+                <form id="application-form">
+                    <div class="form-grid">
+                        <label>
+                            Nama Lengkap
+                            <input type="text" id="name" placeholder="Masukkan nama lengkap" required>
+                        </label>
+                        <label>
+                            NIM
+                            <input type="text" id="nim" placeholder="Masukkan NIM" required>
+                        </label>
+                        <label>
+                            Program Studi
+                            <input type="text" id="study_program" placeholder="Contoh: Teknik Informatika" required>
+                        </label>
+                        <label>
+                            Laboratorium
+                            <input type="text" id="laboratory" placeholder="Nama laboratorium" required>
+                        </label>
+                        <label class="full-width">
+                            Tujuan Pengajuan
+                            <textarea id="purpose" rows="4" placeholder="Jelaskan tujuan pengajuan surat..." required></textarea>
+                        </label>
+                    </div>
+                    <button type="submit" class="primary-button" id="submit-button">Kirim Pengajuan</button>
+                    <p id="form-message" class="form-message" role="status"></p>
+                </form>
+            </section>
+
+            <section id="applications-section" class="panel">
+                <div class="section-heading heading-row">
+                    <div>
+                        <p class="eyebrow">DATA PENGAJUAN</p>
+                        <h2>Daftar Pengajuan</h2>
+                        <p>Daftar pengajuan yang tersimpan di sistem.</p>
+                    </div>
+                    <button type="button" class="secondary-button" id="refresh-button">↻ Refresh Data</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama / NIM</th>
+                                <th>Program Studi</th>
+                                <th>Laboratorium</th>
+                                <th>Tujuan</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applications-body">
+                            <tr><td colspan="5" class="empty-state">Memuat data pengajuan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p id="connection-message" class="connection-message">Menghubungkan ke backend...</p>
+            </section>
+
+            <section id="admin-section" class="panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">PANEL ADMIN</p>
+                        <h2>Kelola Pengajuan</h2>
+                        <p>Admin dapat menyetujui, menolak, atau menghapus pengajuan.</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>NIM</th>
+                                <th>Laboratorium</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-body">
+                            <tr><td colspan="5" class="empty-state">Memuat data pengajuan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="admin-note">Catatan: panel ini adalah antarmuka admin untuk kebutuhan proyek. Autentikasi admin belum diterapkan.</p>
+            </section>
+
+            <footer>© 2026 Lab Clearance System · UAS Cloud Computing & Containerization</footer>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="script.js"></script>
+</body>
+</html>
