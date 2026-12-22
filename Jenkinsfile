@@ -32,7 +32,6 @@ pipeline {
         stage('Build') {
             steps {
                 echo 'Membangun Docker image'
-
                 bat 'docker-compose build'
             }
         }
@@ -40,7 +39,6 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Deploy aplikasi Lab Clearance'
-
                 bat 'docker-compose up -d'
             }
         }
@@ -58,7 +56,6 @@ pipeline {
         stage('Stress Test') {
             steps {
                 echo 'Menjalankan stress test k6'
-
                 bat 'k6 run tests/stress_test.js'
             }
         }
