@@ -5,7 +5,7 @@ Tugas Besar UAS Cloud Computing & Containerization.
 ## Anggota Kelompok
 
 | No | Nama | NIM | Peran |
-|----|------|-----|-------|
+|---|---|---|---|
 | 1 | Anindya Utari | 10102330157 | Backend |
 | 2 | Katan Raharja | 101012300394 | Frontend |
 | 3 | Qonia Rahmadani | 101012330037 | Docker / Nginx / k6 |
@@ -25,7 +25,7 @@ Alur status: `Menunggu Verifikasi` → `Approved` / `Rejected`
 - Database: SQLite di Docker Named Volume
 - Frontend: HTML, CSS, JavaScript
 - Infrastruktur: Docker Compose, Nginx, Grafana k6
-- CI/CD: Jenkins (menyusul)
+- CI/CD: Jenkins, GitHub Webhook, Docker Compose
 
 ## Arsitektur Jaringan dan Volume
 
@@ -40,7 +40,7 @@ Alur status: `Menunggu Verifikasi` → `Approved` / `Rejected`
 Base URL: `http://localhost:8081`
 
 | Method | Endpoint | Fungsi | Status |
-|--------|----------|--------|--------|
+|---|---|---|---|
 | GET | `/health` | Cek kondisi backend | 200 |
 | GET | `/api/clearance` | Ambil semua pengajuan | 200 |
 | POST | `/api/clearance` | Buat pengajuan baru | 400 jika field kosong |
@@ -97,7 +97,7 @@ Cek backend di <http://localhost:8081/health>. Hasil yang diharapkan: `{"status"
 Menghentikan aplikasi:
 
 ```bash
-docker compose down      # data tetap tersimpan
+docker compose down
 ```
 
 > Jangan pakai `docker compose down -v` jika data ingin dipertahankan, karena volume ikut terhapus.
@@ -166,7 +166,7 @@ Header `X-Handled-By` menunjukkan alamat backend yang melayani tiap request. Pad
 Skenario: maksimal 30 Virtual Users, 3 stage, durasi 1 menit (`tests/stress_test.js`).
 
 | Metrik | 1 Replika | 2 Replika | 3 Replika |
-|--------|-----------|-----------|-----------|
+|---|---:|---:|---:|
 | Total request | 870 | 870 | 870 |
 | Throughput (RPS) | 14,29 | 14,43 | 14,44 |
 | Latency rata-rata | 7,65 ms | 2,95 ms | 3,50 ms |
@@ -197,4 +197,113 @@ Skenario: maksimal 30 Virtual Users, 3 stage, durasi 1 menit (`tests/stress_test
 
 ## CI/CD Jenkins
 
-_Menyusul._
+Jenkins digunakan sebagai Continuous Integration dan Continuous Deployment (CI/CD) untuk mengotomatisasi proses pengambilan source code, pembangunan Docker image, deployment aplikasi, health check, dan pengujian performa.
+
+### 1. Konfigurasi Jenkins
+
+| Komponen | Konfigurasi |
+|---|---|
+| CI/CD Server | Jenkins |
+| Job Name | `Lab-Clearance-CI-CD` |
+| Repository | `https://github.com/fiazara/UAS-LAB-CLEARANCE.git` |
+| Branch | `main` |
+| Authentication | GitHub Personal Access Token (PAT) |
+| Trigger | GitHub Webhook |
+| Containerization | Docker |
+| Deployment | Docker Compose |
+| Health Check | `http://localhost:8081/health` |
+| Performance Test | Grafana k6 |
+
+### 2. Pipeline Stages
+
+Pipeline Jenkins memiliki enam tahapan utama:
+
+| No | Stage | Fungsi |
+|---|---|---|
+| 1 | Checkout | Mengambil source code terbaru dari repository GitHub. |
+| 2 | Docker Diagnostic | Memeriksa Docker CLI, Docker Compose, dan koneksi Docker. |
+| 3 | Build | Membangun Docker image aplikasi. |
+| 4 | Deploy | Menjalankan aplikasi menggunakan Docker Compose. |
+| 5 | Health Check | Memastikan backend memberikan respons HTTP 200. |
+| 6 | Stress Test | Menguji performa aplikasi menggunakan Grafana k6. |
+
+### 3. Alur CI/CD
+
+1. Developer melakukan perubahan pada source code.
+2. Developer mengirimkan perubahan ke repository GitHub menggunakan `git push`.
+3. GitHub mengirimkan event push melalui webhook ke Jenkins.
+4. Jenkins menerima notifikasi dan menjalankan pipeline secara otomatis.
+5. Jenkins mengambil source code melalui tahap Checkout.
+6. Jenkins melakukan pemeriksaan Docker dan Docker Compose.
+7. Jenkins membangun Docker image melalui tahap Build.
+8. Jenkins menjalankan aplikasi melalui tahap Deploy.
+9. Jenkins memeriksa kondisi backend melalui Health Check.
+10. Jenkins menjalankan pengujian performa menggunakan Grafana k6.
+
+### 4. Hasil Pengujian Pipeline
+
+Pada Build #15, seluruh tahapan pipeline berhasil dijalankan dengan status **SUCCESS**.
+
+| Stage | Hasil |
+|---|---|
+| Checkout | SUCCESS |
+| Docker Diagnostic | SUCCESS |
+| Build | SUCCESS |
+| Deploy | SUCCESS |
+| Health Check | SUCCESS |
+| Stress Test | SUCCESS |
+
+### 5. Hasil Stress Test dari Jenkins
+
+Pengujian menggunakan Grafana k6 dengan skenario maksimal 30 Virtual Users selama 1 menit.
+
+| Metrik | Hasil |
+|---|---:|
+| Total HTTP Requests | 870 |
+| Throughput | 14,34 req/s |
+| Virtual Users Maksimum | 30 |
+| Rata-rata Response Time | 10,28 ms |
+| Median Response Time | 10,36 ms |
+| P95 Response Time | 14,71 ms |
+| Maximum Response Time | 49,29 ms |
+| Failed Requests | 0,00% |
+| Checks Passed | 100% |
+
+### 6. Analisis Hasil Jenkins
+
+- Seluruh tahapan pipeline berhasil dijalankan tanpa kegagalan.
+- Health check memberikan respons `{"status":"healthy"}`.
+- Seluruh 870 HTTP request berhasil diproses.
+- Tidak ditemukan HTTP request yang gagal (0,00%).
+- Seluruh checks berhasil dengan persentase 100%.
+- Response time P95 sebesar 14,71 ms, masih di bawah target 300 ms.
+- Error rate sebesar 0,00%, memenuhi target di bawah 1%.
+
+Hasil tersebut menunjukkan bahwa aplikasi berhasil dibangun, dijalankan, diperiksa kesehatannya, dan diuji performanya melalui pipeline Jenkins.
+
+### 7. Integrasi GitHub Webhook
+
+GitHub Webhook digunakan untuk menghubungkan repository GitHub dengan Jenkins sehingga perubahan kode dapat memicu proses CI/CD.
+
+Konfigurasi trigger Jenkins:
+
+`GitHub hook trigger for GITScm polling`
+
+Konfigurasi webhook GitHub:
+
+| Pengaturan | Nilai |
+|---|---|
+| Payload URL | `https://<ngrok-domain>/github-webhook/` |
+| Content type | `application/json` |
+| Event | Just the push event |
+| Active | Enabled |
+
+Ngrok digunakan sebagai tunnel agar GitHub dapat mengakses Jenkins yang berjalan secara lokal pada komputer.
+
+**Catatan:** Pengujian otomatisasi webhook harus dibuktikan melalui push yang berhasil, pengiriman webhook yang diterima Jenkins, dan munculnya build baru tanpa menekan tombol Build Now secara manual.
+
+### 8. Kesimpulan CI/CD
+
+Implementasi Jenkins CI/CD membantu mengotomatisasi proses integrasi dan deployment aplikasi Lab Clearance. Pipeline menjalankan tahapan checkout, pemeriksaan Docker, build, deploy, health check, dan stress test.
+
+Berdasarkan hasil Build #15, seluruh tahapan pipeline berhasil dijalankan dengan status SUCCESS. Dengan integrasi GitHub Webhook, proses CI/CD dapat dipicu secara otomatis setiap kali terdapat perubahan kode yang dikirim ke repository melalui Git push, setelah pengujian webhook berhasil diverifikasi.
