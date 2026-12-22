@@ -43,9 +43,8 @@ Base URL: `http://localhost:8081`
 |---|---|---|---|
 | GET | `/health` | Cek kondisi backend | 200 |
 | GET | `/api/clearance` | Ambil semua pengajuan | 200 |
-| POST | `/api/clearance` | Buat pengajuan baru | 400 jika field kosong |
-| PUT | _[cek di app.py]_ | Ubah status (Approve/Reject) | _[cek di app.py]_ |
-| DELETE | _[cek di app.py]_ | Hapus pengajuan | _[cek di app.py]_ |
+| POST | `/api/clearance` | Buat pengajuan baru | 201; 400 jika field kosong; 409 jika NIM sudah terdaftar |
+| PUT | `/api/clearance/<id>` | Ubah status pengajuan | 200; 400 jika status tidak valid; 404 jika data tidak ditemukan |
 
 Contoh body `POST /api/clearance` (semua field wajib):
 
@@ -57,6 +56,12 @@ Contoh body `POST /api/clearance` (semua field wajib):
   "laboratory": "DSP",
   "keperluan": "Bebas laboratorium"
 }
+```
+
+Contoh body `PUT /api/clearance/<id>` (nilai `status`: `Approved` atau `Rejected`):
+
+```json
+{ "status": "Approved" }
 ```
 
 ### Bukti Pengujian API
@@ -88,11 +93,15 @@ Prasyarat: Git dan Docker Desktop (sudah termasuk Docker Compose).
 ```bash
 git clone https://github.com/fiazara/UAS-LAB-CLEARANCE.git
 cd UAS-LAB-CLEARANCE
-docker compose up -d --build
+docker compose up -d --build --scale backend=3
 docker compose ps
 ```
 
 Cek backend di <http://localhost:8081/health>. Hasil yang diharapkan: `{"status":"healthy"}`.
+
+Opsi `--scale backend=3` menjalankan tiga replika backend. Tanpa opsi ini hanya satu replika yang berjalan.
+
+Frontend tidak disajikan oleh Nginx, jadi buka `frontend/index.html` langsung di browser. Sebelumnya, sesuaikan `API_BASE` di `frontend/script.js` (misalnya `http://localhost:8081/api/clearance`).
 
 Menghentikan aplikasi:
 
@@ -153,7 +162,7 @@ Header `X-Handled-By` menunjukkan alamat backend yang melayani tiap request. Pad
 
 ![Antar replika](docs/images/data-antar-replica.png)
 
-**Data tetap ada setelah container `backend1` dihapus dan dibuat ulang**
+**Data tetap ada setelah salah satu container backend dihapus dan dibuat ulang**
 
 ![Persistence](docs/images/data-persistence.png)
 
@@ -214,6 +223,12 @@ Jenkins digunakan sebagai Continuous Integration dan Continuous Deployment (CI/C
 | Health Check | `http://localhost:8081/health` |
 | Performance Test | Grafana k6 |
 
+<img src="docs/images/jenkins-dashboard.png" alt="Dashboard Jenkins" width="700">
+
+<img src="docs/images/jenkins-scm.png" alt="Konfigurasi Source Code Management" width="700">
+
+Prasyarat di mesin Jenkins (Windows): Git, Docker Desktop, `docker-compose`, dan k6.
+
 ### 2. Pipeline Stages
 
 Pipeline Jenkins memiliki enam tahapan utama:
@@ -224,8 +239,12 @@ Pipeline Jenkins memiliki enam tahapan utama:
 | 2 | Docker Diagnostic | Memeriksa Docker CLI, Docker Compose, dan koneksi Docker. |
 | 3 | Build | Membangun Docker image aplikasi. |
 | 4 | Deploy | Menjalankan aplikasi menggunakan Docker Compose. |
-| 5 | Health Check | Memastikan backend memberikan respons HTTP 200. |
+| 5 | Health Check | Memanggil `/health` dengan `curl --fail`; pipeline gagal jika tidak ada respons atau status HTTP 400 ke atas. |
 | 6 | Stress Test | Menguji performa aplikasi menggunakan Grafana k6. |
+
+Definisi pipeline ada di [`Jenkinsfile`](Jenkinsfile).
+
+<img src="docs/images/jenkins-jenkinsfile.png" alt="Isi Jenkinsfile" width="400">
 
 ### 3. Alur CI/CD
 
@@ -253,9 +272,13 @@ Pada Build #15, seluruh tahapan pipeline berhasil dijalankan dengan status **SUC
 | Health Check | SUCCESS |
 | Stress Test | SUCCESS |
 
+<img src="docs/images/jenkins-stages.png" alt="Pipeline Stages Build #18" width="700">
+
+<img src="docs/images/jenkins-success.png" alt="Pipeline selesai dengan status SUCCESS" width="700">
+
 ### 5. Hasil Stress Test dari Jenkins
 
-Pengujian menggunakan Grafana k6 dengan skenario maksimal 30 Virtual Users selama 1 menit.
+Pengujian menggunakan Grafana k6 dengan skenario maksimal 30 Virtual Users selama 1 menit. Hasil berikut diambil dari Build #15. Pipeline menjalankan satu replika backend, dan skrip k6 menguji endpoint `/health`.
 
 | Metrik | Hasil |
 |---|---:|
@@ -281,6 +304,8 @@ Pengujian menggunakan Grafana k6 dengan skenario maksimal 30 Virtual Users selam
 
 Hasil tersebut menunjukkan bahwa aplikasi berhasil dibangun, dijalankan, diperiksa kesehatannya, dan diuji performanya melalui pipeline Jenkins.
 
+<img src="docs/images/jenkins-health-check.png" alt="Output Health Check" width="700">
+
 ### 7. Integrasi GitHub Webhook
 
 GitHub Webhook digunakan untuk menghubungkan repository GitHub dengan Jenkins sehingga perubahan kode dapat memicu proses CI/CD.
@@ -300,13 +325,20 @@ Konfigurasi webhook GitHub:
 
 Ngrok digunakan sebagai tunnel agar GitHub dapat mengakses Jenkins yang berjalan secara lokal pada komputer.
 
-**Catatan:** Pengujian otomatisasi webhook harus dibuktikan melalui push yang berhasil, pengiriman webhook yang diterima Jenkins, dan munculnya build baru tanpa menekan tombol Build Now secara manual.
+<img src="docs/images/jenkins-trigger-config.png" alt="Konfigurasi Build Triggers" width="700">
+
+**Bukti pengujian webhook (22 Desember 2026)**
+
+Event `push` terkirim ke Jenkins dengan respons HTTP 200:
+
+<img src="docs/images/github-webhook.png" alt="Recent Deliveries GitHub Webhook" width="700">
+
+Build berjalan otomatis tanpa menekan Build Now, ditandai log `Started by GitHub push by fiazara`:
+
+<img src="docs/images/jenkins-auto-trigger.png" alt="Build terpicu otomatis" width="700">
 
 ### 8. Kesimpulan CI/CD
 
 Implementasi Jenkins CI/CD membantu mengotomatisasi proses integrasi dan deployment aplikasi Lab Clearance. Pipeline menjalankan tahapan checkout, pemeriksaan Docker, build, deploy, health check, dan stress test.
 
-Berdasarkan hasil Build #15, seluruh tahapan pipeline berhasil dijalankan dengan status SUCCESS. Dengan integrasi GitHub Webhook, proses CI/CD dapat dipicu secara otomatis setiap kali terdapat perubahan kode yang dikirim ke repository melalui Git push, setelah pengujian webhook berhasil diverifikasi.
-Testing automatic Jenkins CI/CD pipeline.
-
-Testing automatic Jenkins CI/CD pipeline.
+Seluruh tahapan pipeline berhasil pada Build #15 dan Build #18. Integrasi GitHub Webhook juga terbukti berjalan: `git push` memicu build secara otomatis.
