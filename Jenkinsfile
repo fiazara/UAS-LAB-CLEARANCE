@@ -4,6 +4,7 @@ pipeline {
 
     environment {
         APP_URL = 'http://localhost:8081/health'
+        COMPOSE_PROJECT_NAME = 'uas-lab-clearance'
     }
 
     stages {
@@ -16,19 +17,13 @@ pipeline {
 
         stage('Docker Diagnostic') {
             steps {
-                echo 'Memeriksa konfigurasi Docker pada Jenkins'
+                echo 'Memeriksa Docker dan Compose'
 
                 bat '''
-                    echo ===== DOCKER LOCATION =====
                     where docker
-
-                    echo ===== DOCKER VERSION =====
+                    where docker-compose
                     docker --version
-
-                    echo ===== DOCKER COMPOSE VERSION =====
-                    docker compose version
-
-                    echo ===== DOCKER INFO =====
+                    docker-compose version
                     docker info
                 '''
             }
@@ -36,23 +31,23 @@ pipeline {
 
         stage('Build') {
             steps {
-                echo 'Membangun aplikasi menggunakan Docker Compose'
+                echo 'Membangun Docker image'
 
-                bat 'docker compose build'
+                bat 'docker-compose build'
             }
         }
 
         stage('Deploy') {
             steps {
-                echo 'Menjalankan aplikasi menggunakan Docker Compose'
+                echo 'Deploy aplikasi Lab Clearance'
 
-                bat 'docker compose up -d'
+                bat 'docker-compose up -d'
             }
         }
 
         stage('Health Check') {
             steps {
-                echo 'Memeriksa kesehatan aplikasi'
+                echo 'Memeriksa kesehatan backend'
 
                 bat '''
                     powershell -NoProfile -Command "$response = Invoke-WebRequest -Uri $env:APP_URL -UseBasicParsing; if ($response.StatusCode -ne 200) { exit 1 }; Write-Host 'Backend sehat'"
@@ -62,7 +57,7 @@ pipeline {
 
         stage('Stress Test') {
             steps {
-                echo 'Menjalankan stress test menggunakan k6'
+                echo 'Menjalankan stress test k6'
 
                 bat 'k6 run tests/stress_test.js'
             }
@@ -72,15 +67,14 @@ pipeline {
     post {
         success {
             echo 'CI/CD berhasil!'
-            echo 'Semua stage berhasil dijalankan.'
         }
 
         failure {
-            echo 'CI/CD gagal. Periksa log pipeline.'
+            echo 'CI/CD gagal. Periksa Console Output.'
         }
 
         always {
-            echo 'Pipeline selesai dijalankan.'
+            echo 'Pipeline selesai.'
         }
     }
 }
