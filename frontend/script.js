@@ -1,14 +1,18 @@
-﻿/*
+﻿
+/*
  * LAB CLEARANCE SYSTEM - FRONTEND
- * API contract disesuaikan dengan backend Orang 2.
+ * Integrasi dengan Backend Orang 2
  *
- * Jika frontend diakses melalui NGINX:
- * gunakan /api
+ * Backend:
+ * http://192.168.0.158:8081
  *
- * Jika frontend dijalankan terpisah dari laptop backend:
- * ganti menjadi http://IP-LAPTOP-BACKEND:5000/api
+ * API:
+ * GET    /api/clearance
+ * POST   /api/clearance
+ * PUT    /api/clearance/{id}
  */
-const API_BASE = "/api";
+
+const API_BASE = "http://192.168.0.158:8081/api/clearance";
 
 const applicationsBody = document.getElementById("applications-body");
 const adminBody = document.getElementById("admin-body");
@@ -16,6 +20,7 @@ const applicationForm = document.getElementById("application-form");
 
 let applications = [];
 
+// Mengamankan teks sebelum ditampilkan ke HTML
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -26,8 +31,10 @@ function escapeHTML(value) {
     })[character]);
 }
 
+// Menampilkan notifikasi
 function showToast(message) {
     const toast = document.getElementById("toast");
+
     toast.textContent = message;
     toast.classList.add("show");
 
@@ -36,82 +43,119 @@ function showToast(message) {
     }, 2800);
 }
 
+// Menentukan warna status
 function getStatusClass(status) {
     if (status === "Approved") return "status-approved";
     if (status === "Rejected") return "status-rejected";
+
     return "status-pending";
 }
 
+// Menampilkan data pengajuan
 function renderApplications() {
-    document.getElementById("total-count").textContent = applications.length;
+
+    document.getElementById("total-count").textContent =
+        applications.length;
+
     document.getElementById("pending-count").textContent =
-        applications.filter(item => item.status === "Pending").length;
+        applications.filter(item =>
+            item.status === "Menunggu Verifikasi"
+        ).length;
+
     document.getElementById("approved-count").textContent =
-        applications.filter(item => item.status === "Approved").length;
+        applications.filter(item =>
+            item.status === "Approved"
+        ).length;
+
     document.getElementById("rejected-count").textContent =
-        applications.filter(item => item.status === "Rejected").length;
+        applications.filter(item =>
+            item.status === "Rejected"
+        ).length;
 
     if (applications.length === 0) {
+
         applicationsBody.innerHTML =
             '<tr><td colspan="5" class="empty-state">Belum ada pengajuan.</td></tr>';
 
         adminBody.innerHTML =
             '<tr><td colspan="5" class="empty-state">Belum ada pengajuan.</td></tr>';
+
         return;
     }
 
+    // Tabel pengajuan mahasiswa
     applicationsBody.innerHTML = applications.map(item => `
         <tr>
             <td>
-                <span class="person-name">${escapeHTML(item.name)}</span>
-                <span class="sub-text">${escapeHTML(item.nim)}</span>
+                <span class="person-name">
+                    ${escapeHTML(item.nama)}
+                </span>
+
+                <span class="sub-text">
+                    ${escapeHTML(item.nim)}
+                </span>
             </td>
+
             <td>${escapeHTML(item.study_program)}</td>
+
             <td>${escapeHTML(item.laboratory)}</td>
-            <td>${escapeHTML(item.purpose)}</td>
+
+            <td>${escapeHTML(item.keperluan)}</td>
+
             <td>
                 <span class="status ${getStatusClass(item.status)}">
-                    ${escapeHTML(item.status || "Pending")}
+                    ${escapeHTML(item.status || "Menunggu Verifikasi")}
                 </span>
             </td>
         </tr>
     `).join("");
 
+    // Tabel admin
     adminBody.innerHTML = applications.map(item => `
         <tr>
-            <td>${escapeHTML(item.name)}</td>
+            <td>${escapeHTML(item.nama)}</td>
+
             <td>${escapeHTML(item.nim)}</td>
+
             <td>${escapeHTML(item.laboratory)}</td>
+
             <td>
                 <span class="status ${getStatusClass(item.status)}">
-                    ${escapeHTML(item.status || "Pending")}
+                    ${escapeHTML(item.status || "Menunggu Verifikasi")}
                 </span>
             </td>
+
             <td>
-                <button class="action-button approve-button"
-                    data-action="approve" data-id="${escapeHTML(item.id)}">
+                <button
+                    class="action-button approve-button"
+                    data-action="approve"
+                    data-id="${escapeHTML(item.id)}">
                     Approve
                 </button>
-                <button class="action-button reject-button"
-                    data-action="reject" data-id="${escapeHTML(item.id)}">
+
+                <button
+                    class="action-button reject-button"
+                    data-action="reject"
+                    data-id="${escapeHTML(item.id)}">
                     Reject
-                </button>
-                <button class="action-button delete-button"
-                    data-action="delete" data-id="${escapeHTML(item.id)}">
-                    Delete
                 </button>
             </td>
         </tr>
     `).join("");
 }
 
+// Mengambil data dari backend
 async function loadApplications() {
-    const connectionMessage = document.getElementById("connection-message");
+
+    const connectionMessage =
+        document.getElementById("connection-message");
 
     try {
-        connectionMessage.textContent = "Mengambil data dari backend...";
 
-        const response = await fetch(`${API_BASE}/applications`);
+        connectionMessage.textContent =
+            "Mengambil data dari backend...";
+
+        const response = await fetch(API_BASE);
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
@@ -119,17 +163,22 @@ async function loadApplications() {
 
         const data = await response.json();
 
-        // Mendukung respons berupa array langsung atau objek { applications: [...] }
-        applications = Array.isArray(data) ? data : (data.applications || []);
+        applications = Array.isArray(data)
+            ? data
+            : [];
 
         renderApplications();
-        connectionMessage.textContent = "Terhubung dengan backend.";
-    } catch (error) {
+
         connectionMessage.textContent =
-            "Backend belum dapat dihubungi. Periksa koneksi dan alamat API.";
+            "Terhubung dengan backend.";
+
+    } catch (error) {
+
+        connectionMessage.textContent =
+            "Backend belum dapat dihubungi. Periksa koneksi API dan CORS.";
 
         applicationsBody.innerHTML =
-            '<tr><td colspan="5" class="empty-state">Data belum dapat dimuat. Backend mungkin belum berjalan.</td></tr>';
+            '<tr><td colspan="5" class="empty-state">Data gagal dimuat.</td></tr>';
 
         adminBody.innerHTML =
             '<tr><td colspan="5" class="empty-state">Menunggu koneksi backend.</td></tr>';
@@ -138,22 +187,37 @@ async function loadApplications() {
     }
 }
 
+// Mengirim pengajuan mahasiswa
 applicationForm.addEventListener("submit", async event => {
+
     event.preventDefault();
 
-    const submitButton = document.getElementById("submit-button");
-    const formMessage = document.getElementById("form-message");
+    const submitButton =
+        document.getElementById("submit-button");
 
+    const formMessage =
+        document.getElementById("form-message");
+
+    // Format JSON sesuai backend
     const applicationData = {
-        name: document.getElementById("name").value.trim(),
+
+        nama: document.getElementById("name").value.trim(),
+
         nim: document.getElementById("nim").value.trim(),
+
         study_program: document.getElementById("study_program").value.trim(),
+
         laboratory: document.getElementById("laboratory").value.trim(),
-        purpose: document.getElementById("purpose").value.trim()
+
+        keperluan: document.getElementById("purpose").value.trim()
+
     };
 
     if (Object.values(applicationData).some(value => !value)) {
-        formMessage.textContent = "Semua kolom wajib diisi.";
+
+        formMessage.textContent =
+            "Semua kolom wajib diisi.";
+
         return;
     }
 
@@ -161,12 +225,17 @@ applicationForm.addEventListener("submit", async event => {
     submitButton.textContent = "Mengirim...";
 
     try {
-        const response = await fetch(`${API_BASE}/applications`, {
+
+        const response = await fetch(API_BASE, {
+
             method: "POST",
+
             headers: {
                 "Content-Type": "application/json"
             },
+
             body: JSON.stringify(applicationData)
+
         });
 
         if (!response.ok) {
@@ -174,83 +243,95 @@ applicationForm.addEventListener("submit", async event => {
         }
 
         applicationForm.reset();
-        formMessage.textContent = "Pengajuan berhasil dikirim.";
+
+        formMessage.textContent =
+            "Pengajuan berhasil dikirim.";
+
         showToast("Pengajuan berhasil dikirim!");
 
         await loadApplications();
+
     } catch (error) {
+
         formMessage.textContent =
-            "Pengajuan gagal dikirim. Pastikan backend sudah berjalan.";
+            "Pengajuan gagal dikirim. Periksa koneksi backend.";
+
         console.error("Gagal mengirim pengajuan:", error);
+
     } finally {
+
         submitButton.disabled = false;
-        submitButton.textContent = "Kirim Pengajuan";
+
+        submitButton.textContent =
+            "Kirim Pengajuan";
     }
 });
 
+// Mengubah status pengajuan
 async function updateStatus(id, status) {
-    try {
-        const response = await fetch(`${API_BASE}/applications/${encodeURIComponent(id)}/status`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ status })
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        showToast(`Pengajuan berhasil diubah menjadi ${status}.`);
-        await loadApplications();
-    } catch (error) {
-        showToast("Gagal mengubah status pengajuan.");
-        console.error("Gagal mengubah status:", error);
-    }
-}
-
-async function deleteApplication(id) {
-    const confirmed = confirm("Yakin ingin menghapus pengajuan ini?");
-
-    if (!confirmed) return;
 
     try {
+
         const response = await fetch(
-            `${API_BASE}/applications/${encodeURIComponent(id)}`,
-            { method: "DELETE" }
+            `${API_BASE}/${encodeURIComponent(id)}`,
+            {
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({ status })
+            }
         );
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
 
-        showToast("Pengajuan berhasil dihapus.");
+        showToast(
+            `Status berhasil diubah menjadi ${status}.`
+        );
+
         await loadApplications();
+
     } catch (error) {
-        showToast("Gagal menghapus pengajuan.");
-        console.error("Gagal menghapus:", error);
+
+        showToast(
+            "Gagal mengubah status pengajuan."
+        );
+
+        console.error("Gagal mengubah status:", error);
     }
 }
 
+// Tombol approve dan reject
 adminBody.addEventListener("click", event => {
-    const button = event.target.closest("button[data-action]");
+
+    const button = event.target.closest(
+        "button[data-action]"
+    );
 
     if (!button) return;
 
     const id = button.dataset.id;
+
     const action = button.dataset.action;
 
     if (action === "approve") {
+
         updateStatus(id, "Approved");
+
     } else if (action === "reject") {
+
         updateStatus(id, "Rejected");
-    } else if (action === "delete") {
-        deleteApplication(id);
+
     }
 });
 
-document.getElementById("refresh-button").addEventListener("click", loadApplications);
+// Tombol refresh
+document.getElementById("refresh-button")
+    .addEventListener("click", loadApplications);
 
-// Muat data saat halaman pertama kali dibuka.
+// Memuat data saat halaman pertama kali dibuka
 loadApplications();
